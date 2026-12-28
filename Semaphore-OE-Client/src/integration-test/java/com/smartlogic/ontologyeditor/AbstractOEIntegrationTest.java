@@ -17,6 +17,8 @@ import org.junit.Before;
  *   <li>{@code OE_TOKEN}      – optional static bearer token</li>
  *   <li>{@code OE_TOKEN_URL}  – optional cloud token endpoint (used together with OE_API_KEY)</li>
  *   <li>{@code OE_API_KEY}    – optional cloud API key</li>
+ *   <li>{@code OE_X_USER}     – optional {@code X-User} header, default {@code SuperAdministrator}</li>
+ *   <li>{@code OE_X_ROLE}     – optional {@code X-Role} header, default {@code SemaphoreSuperAdministrators}</li>
  * </ul>
  *
  * If {@code OE_BASE_URL} is absent the test is skipped automatically.
@@ -36,6 +38,10 @@ public abstract class AbstractOEIntegrationTest {
 
         oeClient = new OEClientReadWrite();
         oeClient.setBaseURL(baseUrl);
+
+        // KMM no longer falls back to an anonymous SuperAdministrator: X-User is mandatory.
+        oeClient.setHeader("X-User", getConfig("OE_X_USER", "SuperAdministrator"));
+        oeClient.setHeader("X-Role", getConfig("OE_X_ROLE", "SemaphoreSuperAdministrators"));
 
         String token = System.getProperty("OE_TOKEN");
         if (token == null || token.isBlank()) {
@@ -57,5 +63,13 @@ public abstract class AbstractOEIntegrationTest {
             TokenFetcher tokenFetcher = new TokenFetcher(tokenUrl, apiKey);
             oeClient.setCloudToken(tokenFetcher.getAccessToken());
         }
+    }
+
+    private static String getConfig(String name, String defaultValue) {
+        String value = System.getProperty(name);
+        if (value == null || value.isBlank()) {
+            value = System.getenv(name);
+        }
+        return value == null || value.isBlank() ? defaultValue : value;
     }
 }
